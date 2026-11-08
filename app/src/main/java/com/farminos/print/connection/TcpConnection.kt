@@ -13,6 +13,7 @@ class TcpConnection(
     private var socket: Socket = Socket()
 
     init {
+        socket.soTimeout = timeout
         socket.connect(
             InetSocketAddress(InetAddress.getByName(address), port),
             timeout,

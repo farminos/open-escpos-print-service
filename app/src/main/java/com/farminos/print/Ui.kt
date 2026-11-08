@@ -354,6 +354,7 @@ fun PrinterCard(
                             Option(value = Driver.ESC_POS_VALUE, label = "ESC / POS"),
                             Option(value = Driver.CPCL_VALUE, label = "CPCL"),
                             Option(value = Driver.TSPL_VALUE, label = "TSPL"),
+                            Option(value = Driver.ZPL_VALUE, label = "ZPL"),
                         ),
                     selectedValue = settings.driverValue,
                     onSelect = { value ->
@@ -364,7 +365,7 @@ fun PrinterCard(
                 )
                 if (settings.driver == Driver.TSPL) {
                     MenuSelect(
-                        label = "TSPL Media type",
+                        label = "Media type",
                         options =
                             arrayOf(
                                 Option(value = TsplMediaType.GAP_VALUE, label = "Gap"),
@@ -380,7 +381,7 @@ fun PrinterCard(
                     )
                     if (settings.tsplMediaType != TsplMediaType.CONTINUOUS) {
                         LabelledTextField(
-                            label = "TSPL Gap / mark",
+                            label = "Gap / mark",
                             suffix = "cm",
                             value = settings.tsplGap.toString(),
                             transform = { value ->
@@ -394,7 +395,7 @@ fun PrinterCard(
                         )
                     }
                     MenuSelect(
-                        label = "TSPL Density",
+                        label = "Density",
                         options =
                             (1..15)
                                 .map { value ->
@@ -419,6 +420,22 @@ fun PrinterCard(
                         onSelect = { value ->
                             context.updatePrinterSetting(uuid = uuid) {
                                 it.setCut(value == 1)
+                            }
+                        },
+                    )
+                }
+                if (settings.driver == Driver.ZPL) {
+                    MenuSelect(
+                        label = "Density",
+                        options =
+                            (0..30)
+                                .map { value ->
+                                    Option(value = value, label = value.toString())
+                                }.toTypedArray(),
+                        selectedValue = settings.zplDensity.toInt(),
+                        onSelect = { value ->
+                            context.updatePrinterSetting(uuid = uuid) {
+                                it.setZplDensity(value.toFloat())
                             }
                         },
                     )

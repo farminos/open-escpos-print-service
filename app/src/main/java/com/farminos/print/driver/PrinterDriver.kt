@@ -136,6 +136,10 @@ private fun createDriver(
                 ::TsplDriver
             }
 
+            Driver.ZPL -> {
+                ::ZplDriver
+            }
+
             else -> {
                 throw Exception("Unrecognized driver in settings")
             }

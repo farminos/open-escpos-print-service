@@ -5,6 +5,7 @@ import com.farminos.print.BinaryImage
 import com.farminos.print.PrinterSettings
 import com.farminos.print.TsplMediaType
 import com.farminos.print.cmToInches
+import com.farminos.print.writeLine
 import java.io.ByteArrayOutputStream
 import java.lang.Thread.sleep
 import java.util.Locale
@@ -43,12 +44,12 @@ class TsplDriver(
 
     override fun printBitmap(bitmap: BinaryImage) {
         val job = ByteArrayOutputStream()
-        job.write(label().toByteArray(Charsets.US_ASCII))
+        job.write(label().toByteArray())
         job.write(
-            "BITMAP 0,0,${bitmap.bytesPerLine},${bitmap.height},0,".toByteArray(Charsets.US_ASCII),
+            "BITMAP 0,0,${bitmap.bytesPerLine},${bitmap.height},0,".toByteArray(),
         )
         job.write(bitmap.pack())
-        job.write("\r\nPRINT 1,1\r\n".toByteArray(Charsets.US_ASCII))
+        job.writeLine("\r\nPRINT 1,1")
         socket.write(job.toByteArray())
         delayForLength(settings.height)
     }

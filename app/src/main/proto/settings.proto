@@ -6,6 +6,7 @@ enum Driver {
   ESC_POS = 0;
   CPCL = 1;
   TSPL = 2;
+  ZPL = 3;
 }
 
 enum Interface {
@@ -53,6 +54,7 @@ message PrinterSettings {
   // ESC/POS only
   bool escpos_image_bytes_limit_enabled = 22 [default = true];
   int32 escpos_image_bytes_limit = 23 [default = 6400]; // max image size in bytes, larger images will be sliced, 6400 is a safe default for Netum printers
+  float zpl_density = 24 [default = 15]; // 0-30;
 }
 
 message Settings {

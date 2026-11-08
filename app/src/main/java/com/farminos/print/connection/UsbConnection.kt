@@ -10,7 +10,12 @@ import android.hardware.usb.UsbRequest
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.lang.Thread.sleep
 import java.nio.ByteBuffer
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.DurationUnit
+import kotlin.time.TimeSource
 
 class UsbConnection(
     usbManager: UsbManager,
@@ -120,21 +125,38 @@ class UsbInputStream(
         offset: Int,
         length: Int,
     ): Int {
+        if (offset < 0 || length < 0 || length > bytes.size - offset) {
+            throw IndexOutOfBoundsException()
+        }
+        if (length == 0) {
+            return 0
+        }
+        val timeSource = TimeSource.Monotonic
+        val deadline = timeSource.markNow() + timeout.milliseconds
         if (!usbConnection.claimInterface(usbInterface, true)) {
             throw IOException("Unable to claim USB interface")
         }
-        return usbConnection
-            .bulkTransfer(
-                usbEndpoint,
-                bytes,
-                offset,
-                length,
-                timeout,
-            ).also {
-                if (it < 0) {
-                    throw IOException("USB read failed: $it")
-                }
+        // InputStream.read(bytes, offset, length) must read at least one byte when length is > 0
+        // UsbDeviceConnection.bulkTransfer can return 0 even if length is > 0
+        var count = 0
+        while (count == 0) {
+            val remainingTimeout = (deadline - timeSource.markNow()).toInt(DurationUnit.MILLISECONDS)
+            count =
+                usbConnection.bulkTransfer(
+                    usbEndpoint,
+                    bytes,
+                    offset,
+                    length,
+                    remainingTimeout,
+                )
+            if (count < 0) {
+                throw IOException("USB read failed: $count")
             }
+            if (count == 0) {
+                sleep(10)
+            }
+        }
+        return count
     }
 
     override fun read(): Int {

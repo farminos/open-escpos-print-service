@@ -4,9 +4,12 @@ import android.content.Context
 import com.farminos.print.BinaryImage
 import com.farminos.print.PrinterSettings
 import com.farminos.print.cmToPixels
-import com.farminos.print.pixelsToCm
+import com.farminos.print.writeLine
 import java.io.ByteArrayOutputStream
-import java.lang.Thread.sleep
+import java.util.concurrent.TimeoutException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 class CpclPrinterStatus(
     private val status: Int,
@@ -30,17 +33,17 @@ fun cpclBitmapToBytes(
     val labelHeightPx = if (settings.cut) cmToPixels(labelHeightCm - labelHeightMarginCm, dpi) else bitmap.height
     val count = 1
     val output = ByteArrayOutputStream()
-    output.write("! $horizontalOffset $dpi $dpi $labelHeightPx $count\r\n".toByteArray())
+    output.writeLine("! $horizontalOffset $dpi $dpi $labelHeightPx $count")
     if (!settings.cut) {
-        output.write("JOURNAL\r\n".toByteArray())
+        output.writeLine("JOURNAL")
     }
     output.write("CG ${bitmap.bytesPerLine} ${bitmap.height} 0 0 ".toByteArray())
     output.write(bitmap.pack(inverted = true))
-    output.write("\r\n".toByteArray())
+    output.writeLine("")
     if (settings.cut) {
-        output.write("FORM\r\n".toByteArray())
+        output.writeLine("FORM")
     }
-    output.write("PRINT\r\n".toByteArray())
+    output.writeLine("PRINT")
     return output.toByteArray()
 }
 
@@ -58,25 +61,21 @@ class CpclDriver(
 
     private fun getStatus(): CpclPrinterStatus {
         socket.write(byteArrayOf(0x1b, 0x68))
-        sleep(20)
-        val res = ByteArray(1)
-        val n = socket.read(res)
-        if (n != 1) {
-            throw Exception("Could not read printer status")
-        }
-        return CpclPrinterStatus(res[0].toInt())
+        return CpclPrinterStatus(socket.read())
     }
 
-    private fun waitUntilReady() {
-        // TODO: add a timeout?
+    private fun waitUntilReady(timeout: Duration = 10.seconds) {
+        val deadline = TimeSource.Monotonic.markNow() + timeout
         do {
+            if (deadline.hasPassedNow()) {
+                throw TimeoutException("Printer was not ready after $timeout")
+            }
             val status = getStatus()
             val ready = status.isReadyToReceiveData
         } while (!ready)
     }
 
     override fun printBitmap(bitmap: BinaryImage) {
-        delayForLength(0f)
         waitUntilReady()
         socket.write(cpclBitmapToBytes(bitmap, settings))
         // Wait until ready again as the Citizen CMP-30 connected through Bluetooth will cancel the print if the connection is closed

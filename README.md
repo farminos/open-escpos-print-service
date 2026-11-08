@@ -5,6 +5,7 @@ This is an Android app that provides a [PrintService](https://developer.android.
 ## Supported printers
  * ESC/POS printers like the Netum G5 or MTP-II;
  * CPCL printers like the Citizen CMP-30;
+ * ZPL receipt and label printers, tested on Zebra Q310 and Q310 Plus;
  * TSPL label printers, such as the 4x6 shipping label printers sold as Jadens, MUNBYN, Rollo, Xprinter and similar.
 
 You can connect printers through Bluetooth, USB or a TCP socket.

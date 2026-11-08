@@ -1,6 +1,9 @@
 package com.farminos.print.connection
 
+import com.farminos.print.readExactly
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
+import java.io.EOFException
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -25,10 +28,16 @@ abstract class DeviceConnection : Closeable {
         }
     }
 
-    fun read(bytes: ByteArray): Int = inputStream.read(bytes)
+    fun read(): Int = inputStream.read()
+
+    fun readExactly(n: Int): ByteArray = inputStream.readExactly(n)
 
     fun write(bytes: ByteArray) {
         outputStream.write(bytes)
         outputStream.flush()
+    }
+
+    fun writeLine(line: String) {
+        write("$line\r\n".toByteArray())
     }
 }

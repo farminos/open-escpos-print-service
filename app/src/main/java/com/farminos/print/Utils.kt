@@ -17,11 +17,13 @@ import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
+import java.io.EOFException
 import java.io.File
 import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.util.zip.GZIPInputStream
 import kotlin.math.ceil
 import kotlin.math.min
@@ -297,3 +299,23 @@ fun parsePort(value: String): Int {
 }
 
 fun styles(stylesMap: Map<String, String>): String = stylesMap.entries.joinToString("; ") { (key, value) -> "$key: $value" }
+
+fun ByteArrayOutputStream.writeLine(line: String) {
+    write(line.toByteArray())
+    write("\r\n".toByteArray())
+}
+
+fun InputStream.readExactly(n: Int): ByteArray {
+    require(n > 0) { "n must be greater than 0" }
+    val result = ByteArray(n)
+    var offset = 0
+    while (offset < n) {
+        val count = read(result, offset, n - offset)
+        if (count < 0) {
+            throw EOFException("Expected $n bytes, but received $offset")
+        }
+        require(count != 0) { "InputStream.read read 0 bytes" }
+        offset += count
+    }
+    return result
+}
