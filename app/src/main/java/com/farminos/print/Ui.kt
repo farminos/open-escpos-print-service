@@ -342,6 +342,31 @@ fun PrinterCard(
                         }
                     },
                 )
+                if (settings.driver == Driver.ESC_POS) {
+                    LabelledSwitch(
+                        label = "Limit bytes sent",
+                        checked = settings.escposImageBytesLimitEnabled,
+                        onCheckedChange = { escposImageBytesLimitEnabled ->
+                            context.updatePrinterSetting(uuid = uuid) {
+                                it.setEscposImageBytesLimitEnabled(escposImageBytesLimitEnabled)
+                            }
+                        },
+                    )
+                    if (settings.escposImageBytesLimitEnabled) {
+                        LabelledTextField(
+                            label = "Bytes limit",
+                            value = settings.escposImageBytesLimit.toString(),
+                            transform = { value ->
+                                value.toIntOrNull()
+                            },
+                            onValueChange = { limit ->
+                                context.updatePrinterSetting(uuid = uuid) {
+                                    it.setEscposImageBytesLimit(limit)
+                                }
+                            },
+                        )
+                    }
+                }
                 if (settings.driver == Driver.TSPL) {
                     MenuSelect(
                         label = "TSPL Media type",

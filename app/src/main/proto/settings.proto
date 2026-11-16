@@ -50,6 +50,9 @@ message PrinterSettings {
   TsplMediaType tspl_media_type = 19;
   float tspl_gap = 20; // cm between labels or black mark height
   int32 tspl_density = 21; // 1-15; 0 leaves the printer default
+  // ESC/POS only
+  bool escpos_image_bytes_limit_enabled = 22 [default = true];
+  int32 escpos_image_bytes_limit = 23 [default = 6400]; // max image size in bytes, larger images will be sliced, 6400 is a safe default for Netum printers
 }
 
 message Settings {

@@ -47,8 +47,17 @@ class EscPosDriver(
         socket.write(byteArrayOf(0x1d, 0x56, 0x01))
     }
 
+    private fun getImageBytesLimit(): Int? {
+        if (settings.escposImageBytesLimitEnabled) {
+            return settings.escposImageBytesLimit
+        }
+        return null
+    }
+
     override fun printBitmap(bitmap: BinaryImage) {
-        val sliceHeight = 128
+        val imageBytesLimit = getImageBytesLimit()
+        val sliceHeight = if (imageBytesLimit == null) bitmap.height else imageBytesLimit / bitmap.bytesPerLine
+        require(sliceHeight > 0) { "Image bytes limit can't fit a single line of dots" }
         delayForLength(0f)
         bitmap.slices(sliceHeight).forEach {
             socket.write(escPosBitmapToBytes(it))
