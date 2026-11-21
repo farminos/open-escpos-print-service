@@ -68,9 +68,6 @@ fun ExpandableCard(
                             easing = LinearOutSlowInEasing,
                         ),
                 ),
-        onClick = {
-            open = !open
-        },
     ) {
         Column(
             modifier =
@@ -79,8 +76,13 @@ fun ExpandableCard(
                     .padding(10.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            open = !open
+                        },
             ) {
                 header()
                 IconButton(
