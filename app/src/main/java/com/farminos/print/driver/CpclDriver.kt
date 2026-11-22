@@ -79,12 +79,6 @@ class CpclDriver(
         delayForLength(0f)
         waitUntilReady()
         socket.write(cpclBitmapToBytes(bitmap, settings))
-        delayForLength(pixelsToCm(bitmap.height, settings.dpi))
-        if (settings.cut && settings.cutDelay > 0) {
-            sleep((settings.cutDelay * 1000).toLong())
-            // Reset speed limit timer
-            lastTime = System.currentTimeMillis()
-        }
         // Wait until ready again as the Citizen CMP-30 connected through Bluetooth will cancel the print if the connection is closed
         waitUntilReady()
     }

@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,13 +24,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -124,9 +127,12 @@ fun MenuSelect(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label)
         Box {
-            TextField(
+            OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
+                label = {
+                    Text(label)
+                },
                 textStyle =
                     TextStyle(
                         textAlign = TextAlign.End,
@@ -200,35 +206,38 @@ fun LabelledSwitch(
 @Composable
 fun <T> LabelledTextField(
     label: String,
+    suffix: String? = null,
     value: String,
     onValueChange: (T) -> Unit,
     transform: (String) -> T?,
     keyboardType: KeyboardType = KeyboardType.Number,
 ) {
     var valueState by remember { mutableStateOf(value) }
-    Row(
+    OutlinedTextField(
+        suffix = {
+            if (suffix != null) {
+                Text(suffix)
+            }
+        },
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label)
-        TextField(
-            textStyle =
-                TextStyle(
-                    textAlign = TextAlign.End,
-                ),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            value = valueState,
-            onValueChange = {
-                valueState = it
-                val transformed = transform(it)
-                if (transformed != null) {
-                    onValueChange(transformed)
-                }
-            },
-            isError = transform(valueState) == null,
-        )
-    }
+        label = {
+            Text(label)
+        },
+        textStyle =
+            TextStyle(
+                textAlign = TextAlign.End,
+            ),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        value = valueState,
+        onValueChange = {
+            valueState = it
+            val transformed = transform(it)
+            if (transformed != null) {
+                onValueChange(transformed)
+            }
+        },
+        isError = transform(valueState) == null,
+    )
 }
 
 @Composable
@@ -329,6 +338,15 @@ fun PrinterCard(
                 ) {
                     Text(text = "Delete this printer")
                 }
+                Button(
+                    onClick = {
+                        context.printTestPage(uuid)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.elevatedButtonColors(),
+                ) {
+                    Text(text = "Print test page")
+                }
                 MenuSelect(
                     label = "Driver",
                     options =
@@ -344,31 +362,6 @@ fun PrinterCard(
                         }
                     },
                 )
-                if (settings.driver == Driver.ESC_POS) {
-                    LabelledSwitch(
-                        label = "Limit bytes sent",
-                        checked = settings.escposImageBytesLimitEnabled,
-                        onCheckedChange = { escposImageBytesLimitEnabled ->
-                            context.updatePrinterSetting(uuid = uuid) {
-                                it.setEscposImageBytesLimitEnabled(escposImageBytesLimitEnabled)
-                            }
-                        },
-                    )
-                    if (settings.escposImageBytesLimitEnabled) {
-                        LabelledTextField(
-                            label = "Bytes limit",
-                            value = settings.escposImageBytesLimit.toString(),
-                            transform = { value ->
-                                value.toIntOrNull()
-                            },
-                            onValueChange = { limit ->
-                                context.updatePrinterSetting(uuid = uuid) {
-                                    it.setEscposImageBytesLimit(limit)
-                                }
-                            },
-                        )
-                    }
-                }
                 if (settings.driver == Driver.TSPL) {
                     MenuSelect(
                         label = "TSPL Media type",
@@ -387,7 +380,8 @@ fun PrinterCard(
                     )
                     if (settings.tsplMediaType != TsplMediaType.CONTINUOUS) {
                         LabelledTextField(
-                            label = "TSPL Gap / mark (cm)",
+                            label = "TSPL Gap / mark",
+                            suffix = "cm",
                             value = settings.tsplGap.toString(),
                             transform = { value ->
                                 value.toFloatOrNull()
@@ -429,6 +423,96 @@ fun PrinterCard(
                         },
                     )
                 }
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Media size")
+                LabelledTextField(
+                    label = "Width",
+                    suffix = "cm",
+                    value = settings.width.toString(),
+                    transform = { value ->
+                        value.toFloatOrNull()
+                    },
+                    onValueChange = { width ->
+                        context.updatePrinterSetting(uuid = uuid) {
+                            it.setWidth(width)
+                        }
+                    },
+                )
+                LabelledTextField(
+                    label = "Height",
+                    suffix = "cm",
+                    value = settings.height.toString(),
+                    transform = { value ->
+                        value.toFloatOrNull()
+                    },
+                    onValueChange = { height ->
+                        context.updatePrinterSetting(uuid = uuid) {
+                            it.setHeight(height)
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Margins")
+                LabelledTextField(
+                    label = "Left",
+                    suffix = "cm",
+                    value = settings.marginLeft.toString(),
+                    transform = { cm ->
+                        cm.toFloatOrNull()
+                    },
+                    onValueChange = { cm ->
+                        context.updatePrinterSetting(uuid = uuid) {
+                            it.setMarginLeft(cm)
+                        }
+                    },
+                )
+                LabelledTextField(
+                    label = "Top",
+                    suffix = "cm",
+                    value = settings.marginTop.toString(),
+                    transform = { cm ->
+                        cm.toFloatOrNull()
+                    },
+                    onValueChange = { cm ->
+                        context.updatePrinterSetting(uuid = uuid) {
+                            it.setMarginTop(cm)
+                        }
+                    },
+                )
+                LabelledTextField(
+                    label = "Right",
+                    suffix = "cm",
+                    value = settings.marginRight.toString(),
+                    transform = { cm ->
+                        cm.toFloatOrNull()
+                    },
+                    onValueChange = { cm ->
+                        context.updatePrinterSetting(uuid = uuid) {
+                            it.setMarginRight(cm)
+                        }
+                    },
+                )
+                LabelledTextField(
+                    label = "Bottom",
+                    suffix = "cm",
+                    value = settings.marginBottom.toString(),
+                    transform = { cm ->
+                        cm.toFloatOrNull()
+                    },
+                    onValueChange = { cm ->
+                        context.updatePrinterSetting(uuid = uuid) {
+                            it.setMarginBottom(cm)
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Advanced settings")
                 MenuSelect(
                     label = "Dithering",
                     options =
@@ -457,102 +541,60 @@ fun PrinterCard(
                         }
                     },
                 )
-                LabelledTextField(
-                    label = "Paper width (cm)",
-                    value = settings.width.toString(),
-                    transform = { value ->
-                        value.toFloatOrNull()
-                    },
-                    onValueChange = { width ->
-                        context.updatePrinterSetting(uuid = uuid) {
-                            it.setWidth(width)
-                        }
-                    },
-                )
-                LabelledTextField(
-                    label = "Paper height (cm)",
-                    value = settings.height.toString(),
-                    transform = { value ->
-                        value.toFloatOrNull()
-                    },
-                    onValueChange = { height ->
-                        context.updatePrinterSetting(uuid = uuid) {
-                            it.setHeight(height)
-                        }
-                    },
-                )
-                LabelledTextField(
-                    label = "Left margin (cm)",
-                    value = settings.marginLeft.toString(),
-                    transform = { cm ->
-                        cm.toFloatOrNull()
-                    },
-                    onValueChange = { cm ->
-                        context.updatePrinterSetting(uuid = uuid) {
-                            it.setMarginLeft(cm)
-                        }
-                    },
-                )
-                LabelledTextField(
-                    label = "Top margin (cm)",
-                    value = settings.marginTop.toString(),
-                    transform = { cm ->
-                        cm.toFloatOrNull()
-                    },
-                    onValueChange = { cm ->
-                        context.updatePrinterSetting(uuid = uuid) {
-                            it.setMarginTop(cm)
-                        }
-                    },
-                )
-                LabelledTextField(
-                    label = "Right margin (cm)",
-                    value = settings.marginRight.toString(),
-                    transform = { cm ->
-                        cm.toFloatOrNull()
-                    },
-                    onValueChange = { cm ->
-                        context.updatePrinterSetting(uuid = uuid) {
-                            it.setMarginRight(cm)
-                        }
-                    },
-                )
-                LabelledTextField(
-                    label = "Bottom margin (cm)",
-                    value = settings.marginBottom.toString(),
-                    transform = { cm ->
-                        cm.toFloatOrNull()
-                    },
-                    onValueChange = { cm ->
-                        context.updatePrinterSetting(uuid = uuid) {
-                            it.setMarginBottom(cm)
-                        }
-                    },
-                )
-                LabelledTextField(
-                    label = "Speed limit (cm/s)",
-                    value = settings.speedLimit.toString(),
-                    transform = { speedLimit ->
-                        speedLimit.toFloatOrNull()
-                    },
-                    onValueChange = { speedLimit ->
-                        context.updatePrinterSetting(uuid = uuid) {
-                            it.setSpeedLimit(speedLimit)
-                        }
-                    },
-                )
-                LabelledTextField(
-                    label = "Delay per label (s)",
-                    value = settings.cutDelay.toString(),
-                    transform = { cutDelay ->
-                        cutDelay.toFloatOrNull()
-                    },
-                    onValueChange = { cutDelay ->
-                        context.updatePrinterSetting(uuid = uuid) {
-                            it.setCutDelay(cutDelay)
-                        }
-                    },
-                )
+                if (settings.driver == Driver.ESC_POS) {
+                    LabelledSwitch(
+                        label = "Limit chunk size",
+                        checked = settings.escposImageBytesLimitEnabled,
+                        onCheckedChange = { escposImageBytesLimitEnabled ->
+                            context.updatePrinterSetting(uuid = uuid) {
+                                it.setEscposImageBytesLimitEnabled(escposImageBytesLimitEnabled)
+                            }
+                        },
+                    )
+                    if (settings.escposImageBytesLimitEnabled) {
+                        LabelledTextField(
+                            label = "Chunk size",
+                            suffix = "bytes",
+                            value = settings.escposImageBytesLimit.toString(),
+                            transform = { value ->
+                                value.toIntOrNull()
+                            },
+                            onValueChange = { limit ->
+                                context.updatePrinterSetting(uuid = uuid) {
+                                    it.setEscposImageBytesLimit(limit)
+                                }
+                            },
+                        )
+                    }
+                }
+                if (settings.driver == Driver.ESC_POS || settings.driver == Driver.TSPL) {
+                    LabelledTextField(
+                        label = "Speed limit",
+                        suffix = "cm/s",
+                        value = settings.speedLimit.toString(),
+                        transform = { speedLimit ->
+                            speedLimit.toFloatOrNull()
+                        },
+                        onValueChange = { speedLimit ->
+                            context.updatePrinterSetting(uuid = uuid) {
+                                it.setSpeedLimit(speedLimit)
+                            }
+                        },
+                    )
+                    LabelledTextField(
+                        label = "Delay per label",
+                        suffix = "s",
+                        value = settings.cutDelay.toString(),
+                        transform = { cutDelay ->
+                            cutDelay.toFloatOrNull()
+                        },
+                        onValueChange = { cutDelay ->
+                            context.updatePrinterSetting(uuid = uuid) {
+                                it.setCutDelay(cutDelay)
+                            }
+                        },
+                    )
+                }
                 LabelledSwitch(
                     label = "Skip white space at page end",
                     checked = settings.skipWhiteLinesAtPageEnd,
@@ -562,15 +604,6 @@ fun PrinterCard(
                         }
                     },
                 )
-                Button(
-                    onClick = {
-                        context.printTestPage(uuid)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.elevatedButtonColors(),
-                ) {
-                    Text(text = "Print test page")
-                }
             }
         },
     )
