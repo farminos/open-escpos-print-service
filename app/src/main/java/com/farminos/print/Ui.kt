@@ -543,7 +543,7 @@ fun PrinterCard(
                 )
                 if (settings.driver == Driver.ESC_POS) {
                     LabelledSwitch(
-                        label = "Limit chunk size",
+                        label = "Limit command size",
                         checked = settings.escposImageBytesLimitEnabled,
                         onCheckedChange = { escposImageBytesLimitEnabled ->
                             context.updatePrinterSetting(uuid = uuid) {
@@ -553,7 +553,7 @@ fun PrinterCard(
                     )
                     if (settings.escposImageBytesLimitEnabled) {
                         LabelledTextField(
-                            label = "Chunk size",
+                            label = "Max command size",
                             suffix = "bytes",
                             value = settings.escposImageBytesLimit.toString(),
                             transform = { value ->
