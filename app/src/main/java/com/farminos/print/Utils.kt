@@ -169,7 +169,7 @@ fun addMargins(
 
 private const val INCH = 2.54F
 
-private fun cmToDots(
+fun cmToDots(
     cm: Float,
     dpi: Int,
 ): Int = ceil((cm / INCH) * dpi).toInt()

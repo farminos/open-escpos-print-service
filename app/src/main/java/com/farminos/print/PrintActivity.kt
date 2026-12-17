@@ -143,11 +143,17 @@ class PrintActivity : ComponentActivity() {
     }
 
     fun printTestPage(uuid: String) {
-        val pages = JSONArray()
-        pages.put("<html><body><div style=\"font-size: 70vw; margin: 0 auto\">\uD83D\uDDA8️</div></body></html>")
         lifecycleScope.launch(Dispatchers.IO) {
             runOrToast {
-                printHtml(pages, uuid)
+                val settings = settingsDataStore.data.first()
+                val printerSettings = settings.printersMap[uuid] ?: throw Exception("Could not find printer settings.")
+
+                @Suppress("DEPRECATION")
+                val version = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+                val page = getDitheredBitmap(testPageBitmap(printerSettings, version), Dithering.NONE)
+                useDriver(this@PrintActivity, uuid, printerSettings) { driver ->
+                    driver.printBitmap(page)
+                }
             }
         }
     }
@@ -333,12 +339,9 @@ class PrintActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun printHtml(
-        pages: JSONArray,
-        printerUuid: String? = null,
-    ) {
+    private suspend fun printHtml(pages: JSONArray) {
         val settings = settingsDataStore.data.first()
-        val uuid = printerUuid ?: settings.defaultPrinter
+        val uuid = settings.defaultPrinter
         if (uuid == "" || uuid == null) {
             throw Exception("Please configure a default printer.")
         }
