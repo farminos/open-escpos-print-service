@@ -96,7 +96,7 @@ abstract class PrinterDriver(
             val duration = (cm / settings.speedLimit * 1000).toLong()
             sleep(Math.max(0, duration - elapsed))
         }
-        lastTime = now
+        lastTime = System.currentTimeMillis()
     }
 
     abstract fun printBitmap(bitmap: BinaryImage)
