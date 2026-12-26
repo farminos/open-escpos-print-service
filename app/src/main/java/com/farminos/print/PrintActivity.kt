@@ -106,6 +106,8 @@ class PrintActivity : ComponentActivity() {
     ) {
         appCoroutineScope.launch {
             this@PrintActivity.settingsDataStore.updateData { currentSettings ->
+                // close the connection in case keep-alive was enabled, so the driver is recreated with the new settings
+                closeDriverUuid(this@PrintActivity, uuid)
                 val builder = currentSettings.toBuilder()
                 val printerBuilder = (builder.printersMap[uuid] ?: PrinterSettings.getDefaultInstance()).toBuilder()
                 builder.putPrinters(uuid, updater(printerBuilder).build())
