@@ -16,6 +16,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileDescriptor
 import java.io.FileInputStream
@@ -28,17 +29,18 @@ import kotlin.math.min
 @Throws(IOException::class)
 fun decompress(compressed: ByteArray?): String {
     val bufferSize = 32
-    val builder = StringBuilder()
     val data = ByteArray(bufferSize)
     var bytesRead: Int
-    ByteArrayInputStream(compressed).use { inputStream ->
-        GZIPInputStream(inputStream, bufferSize).use { gis ->
-            while (gis.read(data).also { bytesRead = it } != -1) {
-                builder.append(String(data, 0, bytesRead))
+    ByteArrayOutputStream().use { outputBytes ->
+        ByteArrayInputStream(compressed).use { inputStream ->
+            GZIPInputStream(inputStream, bufferSize).use { gis ->
+                while (gis.read(data).also { bytesRead = it } != -1) {
+                    outputBytes.write(data, 0, bytesRead)
+                }
             }
         }
+        return String(outputBytes.toByteArray())
     }
-    return builder.toString()
 }
 
 fun argbToRgbOnWhite(bitmap: Bitmap): Bitmap {
