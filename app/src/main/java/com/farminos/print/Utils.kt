@@ -10,13 +10,13 @@ import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbManager
-import android.os.ParcelFileDescriptor
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.Closeable
 import java.io.File
 import java.io.FileDescriptor
 import java.io.FileInputStream
@@ -52,27 +52,25 @@ fun argbToRgbOnWhite(bitmap: Bitmap): Bitmap {
 }
 
 fun pdfToBitmaps(
-    document: ParcelFileDescriptor,
+    renderer: PdfRenderer,
     dpi: Int,
     w: Float,
     h: Float,
 ) = sequence {
-    val renderer = PdfRenderer(document)
     val pageCount = renderer.pageCount
     for (i in 0 until pageCount) {
         val width = cmToDots(w, dpi)
         val height = cmToDots(h, dpi)
-        val page = renderer.openPage(i)
         val transform = Matrix()
-        val ratio = width.toFloat() / page.width
-        transform.postScale(ratio, ratio)
-        val bitmap = createBitmap(width, height)
-        bitmap.eraseColor(Color.WHITE)
-        page.render(bitmap, null, transform, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-        yield(bitmap)
-        page.close()
+        renderer.openPage(i).use { page ->
+            val ratio = width.toFloat() / page.width
+            transform.postScale(ratio, ratio)
+            val bitmap = createBitmap(width, height)
+            bitmap.eraseColor(Color.WHITE)
+            page.render(bitmap, null, transform, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+            yield(bitmap)
+        }
     }
-    renderer.close()
 }
 
 data class Tile(
@@ -129,21 +127,29 @@ fun bitmapCropWhiteEnd(bitmap: Bitmap): Bitmap {
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, height)
 }
 
-fun copyToTmpFile(
+class TmpFile(
+    val file: File,
+) : Closeable {
+    override fun close() {
+        file.delete()
+    }
+}
+
+fun withTmpFile(
+    prefix: String,
+    suffix: String?,
     cacheDir: File,
-    fd: FileDescriptor,
-): ParcelFileDescriptor {
-    val outputFile = File.createTempFile(System.currentTimeMillis().toString(), null, cacheDir)
-    val buffer = ByteArray(8192)
-    var length: Int
-    FileOutputStream(outputFile).use { outputStream ->
-        FileInputStream(fd).use { inputStream ->
-            while (inputStream.read(buffer).also { length = it } > 0) {
-                outputStream.write(buffer, 0, length)
-            }
+): TmpFile = TmpFile(File.createTempFile(prefix, suffix, cacheDir))
+
+fun copy(
+    from: FileDescriptor,
+    to: File,
+) {
+    FileOutputStream(to).use { outputStream ->
+        FileInputStream(from).use { inputStream ->
+            inputStream.copyTo(outputStream)
         }
     }
-    return ParcelFileDescriptor.open(outputFile, ParcelFileDescriptor.MODE_READ_ONLY)
 }
 
 fun addMargins(

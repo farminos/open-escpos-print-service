@@ -3,6 +3,7 @@ package com.farminos.print
 import android.Manifest
 import android.bluetooth.BluetoothManager
 import android.content.pm.PackageManager
+import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.print.PrintAttributes
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DecimalFormat
+import kotlin.use
 
 data class Printer(
     val uuid: String,
@@ -240,21 +242,25 @@ class OpenEscPosPrintService : PrintService() {
         info: PrintJobInfo,
         document: ParcelFileDescriptor?,
     ) {
+        require(document != null) { "No document found" }
         val printerId = info.printerId
         val printer = printersMap[printerId] ?: throw Exception("No printer found")
-        if (document == null) {
-            throw Exception("No document found")
-        }
-        // copy to make the file seekable
-        val copy = copyToTmpFile(this@OpenEscPosPrintService.cacheDir, document.fileDescriptor)
         val mediaSize = info.attributes.mediaSize
         val resolution = info.attributes.resolution
-        if (mediaSize == null || resolution == null) {
-            throw Exception("No media size or resolution in print job info")
-        }
-        useDriver(this@OpenEscPosPrintService, printer.printer.uuid, printer.settings) {
-            for (i in 0 until info.copies) {
-                it.printDocument(copy)
+        require(mediaSize != null) { "No media size in print job info" }
+        require(resolution != null) { "No resolution in print job info" }
+        // copy to make the file seekable
+        withTmpFile("doc", null, this@OpenEscPosPrintService.cacheDir).use { tmpFile ->
+            copy(document.fileDescriptor, tmpFile.file)
+            document.close()
+            val fd = ParcelFileDescriptor.open(tmpFile.file, ParcelFileDescriptor.MODE_READ_ONLY)
+            // PdfRenderer will take care of closing fd
+            PdfRenderer(fd).use { renderer ->
+                useDriver(this@OpenEscPosPrintService, printer.printer.uuid, printer.settings) {
+                    for (i in 0 until info.copies) {
+                        it.printDocument(renderer)
+                    }
+                }
             }
         }
     }

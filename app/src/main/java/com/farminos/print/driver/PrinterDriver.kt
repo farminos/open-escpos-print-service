@@ -2,9 +2,9 @@ package com.farminos.print.driver
 
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.graphics.pdf.PdfRenderer
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
-import android.os.ParcelFileDescriptor
 import androidx.core.content.ContextCompat
 import com.farminos.print.BinaryImage
 import com.farminos.print.Driver
@@ -101,13 +101,12 @@ abstract class PrinterDriver(
 
     abstract fun printBitmap(bitmap: BinaryImage)
 
-    fun printDocument(document: ParcelFileDescriptor) {
-        pdfToBitmaps(document, settings.dpi, settings.width, settings.height).forEach { page ->
+    fun printDocument(renderer: PdfRenderer) {
+        pdfToBitmaps(renderer, settings.dpi, settings.width, settings.height).forEach { page ->
             val bitmap = if (settings.skipWhiteLinesAtPageEnd) bitmapCropWhiteEnd(page) else page
             val ditheredBitmap = getDitheredBitmap(bitmap, settings.dithering)
             printBitmap(ditheredBitmap)
         }
-        document.close()
     }
 
     abstract fun reset()
