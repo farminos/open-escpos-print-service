@@ -299,3 +299,7 @@ fun parsePort(value: String): Int {
     require(port in 1..65535) { msg }
     return port
 }
+
+fun styles(stylesMap: Map<String, String>): String {
+    return stylesMap.entries.joinToString("; ") { (key, value) -> "$key: $value"}
+}

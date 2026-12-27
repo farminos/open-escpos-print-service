@@ -1,4 +1,6 @@
 package com.farminos.print
+import kotlinx.html.*
+import kotlinx.html.stream.*
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
@@ -144,9 +146,23 @@ class PrintActivity : ComponentActivity() {
         }
     }
 
+    fun createTestPage(): String {
+        return createHTML().html {
+            body {
+                div {
+                    style = styles(mapOf(
+                        "font-size" to "70vw",
+                        "margin" to "0 auto",
+                    ))
+                    +"\uD83D\uDDA8"
+                }
+            }
+        }
+    }
+
     fun printTestPage(uuid: String) {
         val pages = JSONArray()
-        pages.put("<html><body><div style=\"font-size: 70vw; margin: 0 auto\">\uD83D\uDDA8️</div></body></html>")
+        pages.put(createTestPage())
         lifecycleScope.launch(Dispatchers.IO) {
             runOrToast {
                 printHtml(pages, uuid)
