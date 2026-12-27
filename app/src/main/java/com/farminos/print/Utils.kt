@@ -25,6 +25,7 @@ import java.io.IOException
 import java.util.zip.GZIPInputStream
 import kotlin.math.ceil
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 @Throws(IOException::class)
 fun decompress(compressed: ByteArray?): String {
@@ -59,8 +60,8 @@ fun pdfToBitmaps(
 ) = sequence {
     val pageCount = renderer.pageCount
     for (i in 0 until pageCount) {
-        val width = cmToDots(w, dpi)
-        val height = cmToDots(h, dpi)
+        val width = cmToPixels(w, dpi)
+        val height = cmToPixels(h, dpi)
         val transform = Matrix()
         renderer.openPage(i).use { page ->
             val ratio = width.toFloat() / page.width
@@ -173,17 +174,12 @@ fun addMargins(
 
 private const val INCH = 2.54F
 
-private fun cmToDots(
-    cm: Float,
-    dpi: Int,
-): Int = ceil((cm / INCH) * dpi).toInt()
-
-fun cmToMils(cm: Float): Int = ceil(cm / INCH * 1000).toInt()
+fun cmToMils(cm: Float): Int = ceil(cm / INCH * 1000).roundToInt()
 
 fun cmToPixels(
     cm: Float,
     dpi: Int,
-): Int = (cm / INCH * dpi).toInt()
+): Int = (cm / INCH * dpi).roundToInt()
 
 fun cmToInches(cm: Float): Float = cm / INCH
 
@@ -209,7 +205,7 @@ fun scaleBitmap(
     val marginBottomPx = cmToPixels(marginBottom, dpi)
     val renderWidthPx = widthPx - marginLeftPx - marginRightPx
     val ratio = renderWidthPx.toFloat() / bitmap.width
-    val resizedBitmap = bitmap.scale(renderWidthPx, (bitmap.height * ratio).toInt())
+    val resizedBitmap = bitmap.scale(renderWidthPx, (bitmap.height * ratio).roundToInt())
     return if (marginLeftPx == 0 && marginTopPx == 0 && marginRightPx == 0 && marginBottomPx == 0) {
         resizedBitmap
     } else {
@@ -264,8 +260,8 @@ fun rotateBitmap(
     }
     val rotatedRect = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
     matrix.mapRect(rotatedRect)
-    val newWidth = rotatedRect.width().toInt()
-    val newHeight = rotatedRect.height().toInt()
+    val newWidth = rotatedRect.width().roundToInt()
+    val newHeight = rotatedRect.height().roundToInt()
     return createBitmap(newWidth, newHeight, bitmap.config ?: Bitmap.Config.ARGB_8888).apply {
         val canvas = Canvas(this)
         canvas.concat(matrix)
@@ -300,6 +296,4 @@ fun parsePort(value: String): Int {
     return port
 }
 
-fun styles(stylesMap: Map<String, String>): String {
-    return stylesMap.entries.joinToString("; ") { (key, value) -> "$key: $value"}
-}
+fun styles(stylesMap: Map<String, String>): String = stylesMap.entries.joinToString("; ") { (key, value) -> "$key: $value" }

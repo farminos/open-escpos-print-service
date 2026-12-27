@@ -1,7 +1,4 @@
 package com.farminos.print
-import kotlinx.html.*
-import kotlinx.html.stream.*
-
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -146,25 +143,12 @@ class PrintActivity : ComponentActivity() {
         }
     }
 
-    fun createTestPage(): String {
-        return createHTML().html {
-            body {
-                div {
-                    style = styles(mapOf(
-                        "font-size" to "70vw",
-                        "margin" to "0 auto",
-                    ))
-                    +"\uD83D\uDDA8"
-                }
-            }
-        }
-    }
-
     fun printTestPage(uuid: String) {
         val pages = JSONArray()
-        pages.put(createTestPage())
         lifecycleScope.launch(Dispatchers.IO) {
             runOrToast {
+                val printerSettings = getPrinterSettings(uuid)
+                pages.put(createTestPage(this@PrintActivity, printerSettings))
                 printHtml(pages, uuid)
             }
         }
@@ -352,6 +336,13 @@ class PrintActivity : ComponentActivity() {
         }
     }
 
+    private suspend fun getPrinterSettings(uuid: String?): PrinterSettings {
+        val settings = settingsDataStore.data.first()
+        val printerSettings =
+            settings.printersMap[uuid] ?: throw Exception("Could not find printer settings.")
+        return printerSettings
+    }
+
     private suspend fun printHtml(
         pages: JSONArray,
         printerUuid: String? = null,
@@ -361,10 +352,7 @@ class PrintActivity : ComponentActivity() {
         if (uuid == "" || uuid == null) {
             throw Exception("Please configure a default printer.")
         }
-        val printerSettings = settings.printersMap[uuid]
-        if (printerSettings == null) {
-            throw Exception("Could not find printer settings.")
-        }
+        val printerSettings = getPrinterSettings(uuid)
         val width = printerSettings.width
         val marginLeft = printerSettings.marginLeft
         val marginTop = printerSettings.marginTop
