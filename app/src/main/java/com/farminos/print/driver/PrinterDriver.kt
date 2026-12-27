@@ -17,6 +17,7 @@ import com.farminos.print.connection.DeviceConnection
 import com.farminos.print.connection.TcpConnection
 import com.farminos.print.connection.UsbConnection
 import com.farminos.print.getDitheredBitmap
+import com.farminos.print.parsePort
 import com.farminos.print.pdfToBitmaps
 import java.io.Closeable
 import java.lang.Thread.sleep
@@ -76,9 +77,12 @@ abstract class PrinterDriver(
     }
 
     private fun getTcpSocket(): TcpConnection {
-        val addressAndPort = settings.address.split(":")
+        val host = settings.address.substringBeforeLast(":", "")
+        require(host != "") { "Missing host " }
+        val port = settings.address.substringAfterLast(":", "")
+        require(port != "") { "Missing port " }
         // TODO: configurable timeout?
-        return TcpConnection(addressAndPort[0], addressAndPort[1].toInt(), 5000)
+        return TcpConnection(host, parsePort(port), 5000)
     }
 
     override fun close() {

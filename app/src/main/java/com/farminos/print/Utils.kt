@@ -287,3 +287,15 @@ fun iterateUsbPrinters(context: Context) =
             }
         }
     }
+
+fun parsePort(value: String): Int {
+    val msg = "Invalid port"
+    val port =
+        try {
+            value.toInt(10)
+        } catch (e: Exception) {
+            throw Exception(msg)
+        }
+    require(port in 1..65535) { msg }
+    return port
+}
