@@ -78,9 +78,8 @@ abstract class PrinterDriver(
 
     private fun getTcpSocket(): TcpConnection {
         val host = settings.address.substringBeforeLast(":", "")
-        require(host != "") { "Missing host " }
         val port = settings.address.substringAfterLast(":", "")
-        require(port != "") { "Missing port " }
+        require(host != "" && port != "") { "Invalid address, must be <HOST>:<PORT> " }
         // TODO: configurable timeout?
         return TcpConnection(host, parsePort(port), 5000)
     }
